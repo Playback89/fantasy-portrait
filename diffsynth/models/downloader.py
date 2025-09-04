@@ -3,12 +3,17 @@ import shutil
 from typing import List
 
 from huggingface_hub import hf_hub_download
-from modelscope import snapshot_download
+try:
+    from modelscope import snapshot_download
+except Exception:
+    snapshot_download = None
 from typing_extensions import Literal, TypeAlias
 
-from ..configs.model_config import (Preset_model_id,
-                                    preset_models_on_huggingface,
-                                    preset_models_on_modelscope)
+from ..configs.model_config import (
+    Preset_model_id,
+    preset_models_on_huggingface,
+    preset_models_on_modelscope,
+)
 
 
 def download_from_modelscope(model_id, origin_file_path, local_dir):
@@ -18,6 +23,10 @@ def download_from_modelscope(model_id, origin_file_path, local_dir):
         print(f"    {file_name} has been already in {local_dir}.")
     else:
         print(f"    Start downloading {os.path.join(local_dir, file_name)}")
+        if snapshot_download is None:
+            raise RuntimeError(
+                "modelscope is not installed in this environment. Please install modelscope or use HuggingFace download."
+            )
         snapshot_download(
             model_id, allow_file_pattern=origin_file_path, local_dir=local_dir
         )

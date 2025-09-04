@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 
 import cv2
@@ -8,18 +9,25 @@ from tqdm import tqdm
 
 from diffsynth import save_video
 
+try:
+    import imageio_ffmpeg
+
+    _FFMPEG_BIN = imageio_ffmpeg.get_ffmpeg_exe()
+except Exception:
+    _FFMPEG_BIN = shutil.which("ffmpeg") or "ffmpeg"
+
 
 def merge_audio_to_video(
     driven_video_path, save_video_path, save_video_path_with_audio
 ):
     audio_path = "temp_audio.aac"
     subprocess.run(
-        ["ffmpeg", "-i", driven_video_path, "-vn", "-acodec", "aac", "-y", audio_path]
+        [_FFMPEG_BIN, "-i", driven_video_path, "-vn", "-acodec", "aac", "-y", audio_path]
     )
 
     subprocess.run(
         [
-            "ffmpeg",
+            _FFMPEG_BIN,
             "-i",
             save_video_path,
             "-i",

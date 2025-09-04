@@ -79,6 +79,43 @@ If you use input image with multiple people and different multiple single-human 
 bash infer_multi_diff.sh
 ```
 
+### ☁️ Colab and Kaggle
+
+- Colab: open `notebooks/Colab_FantasyPortrait.ipynb` and run all cells. It installs deps, downloads models automatically, then lets you upload one image and one/multiple driving videos. Works for single-portrait, multi-portrait, and multi-drivers.
+- Kaggle: open `notebooks/Kaggle_FantasyPortrait.ipynb` in a GPU Notebook. Run all cells, upload files to `/kaggle/working/user_data`, and run single/multi as needed.
+
+File arrangement expected by scripts:
+
+```
+models/
+  Wan2.1-I2V-14B-720P/
+    diffusion_pytorch_model-00001-of-00007.safetensors ... 00007 ...
+    models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth
+    models_t5_umt5-xxl-enc-bf16.pth
+    Wan2.1_VAE.pth
+  fantasyportrait_model.ckpt
+  face_landmark.onnx
+  face_det.onnx
+  pd_fpg.pth
+```
+
+Use the helper to download all weights:
+
+```sh
+python scripts/download_models.py --dest ./models --prefer both
+```
+
+### ⚙️ Performance and VRAM
+
+Flags added to `infer.py` and `infer_multi.py`:
+- `--dtype {bf16,fp16,fp32}`: set compute dtype (default bf16)
+- `--persistent_params N`: set VRAM management persistence (default -1 unlimited)
+- `--tiled {True,False}`: enable tiled latent processing
+
+Tips:
+- If VRAM is limited (Colab T4), use `--dtype fp16 --persistent_params 0 --tiled True`.
+- Multi-portrait is heavier; reduce `--num_frames` if OOM.
+
 ### 📦Speed and VRAM Usage
 We present a detailed table here. The model is tested on a single A100.
 
