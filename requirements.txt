@@ -1,10 +1,10 @@
 torch>=2.0.0
 torchvision
-cupy-cuda12x
 transformers>=4.46.2
 controlnet-aux>=0.0.7
 imageio
 imageio[ffmpeg]
+imageio-ffmpeg
 safetensors
 einops
 sentencepiece
@@ -16,3 +16,9 @@ peft
 lightning
 pandas
 diffusers
+onnx
+onnxruntime
+opencv-python-headless
+moviepy
+tqdm
+huggingface_hub

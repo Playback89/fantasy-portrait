@@ -13,9 +13,8 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn.functional as F
-from diffusers.utils import load_image
-from moviepy import *
 from PIL import Image
+from typing import Optional
 
 from diffsynth import ModelManager, WanVideoPipeline, save_video
 from diffsynth.models.camer import CameraDemo
@@ -316,6 +315,26 @@ def parse_args():
         help="The wan model path.",
     )
     parser.add_argument(
+        "--dtype",
+        type=str,
+        choices=["bf16", "fp16", "fp32"],
+        default="bf16",
+        help="Computation dtype for WAN pipeline.",
+    )
+    parser.add_argument(
+        "--persistent_params",
+        type=int,
+        default=-1,
+        help="num_persistent_param_in_dit for VRAM management. -1 means unlimited.",
+    )
+    parser.add_argument(
+        "--tiled",
+        type=bool,
+        default=True,
+        required=False,
+        help="Enable tiled latent processing to reduce memory.",
+    )
+    parser.add_argument(
         "--num_frames",
         type=int,
         default=81,
@@ -374,6 +393,13 @@ def load_pd_fgc_model():
 def load_wan_video():
     # Load models
     model_manager = ModelManager(device="cpu")
+    if args.dtype == "bf16":
+        torch_dtype = torch.bfloat16
+    elif args.dtype == "fp16":
+        torch_dtype = torch.float16
+    else:
+        torch_dtype = torch.float32
+
     model_manager.load_models(
         [
             [
@@ -413,15 +439,13 @@ def load_wan_video():
             os.path.join(args.wan_model_path, "models_t5_umt5-xxl-enc-bf16.pth"),
             os.path.join(args.wan_model_path, "Wan2.1_VAE.pth"),
         ],
-        # torch_dtype=torch.float8_e4m3fn, # You can set `torch_dtype=torch.bfloat16` to disable FP8 quantization.
-        torch_dtype=torch.bfloat16,  # You can set `torch_dtype=torch.bfloat16` to disable FP8 quantization.
+        torch_dtype=torch_dtype,
     )
     pipe = WanVideoPipeline.from_model_manager(
-        model_manager, torch_dtype=torch.bfloat16, device="cuda"
+        model_manager, torch_dtype=torch_dtype, device="cuda"
     )
-    pipe.enable_vram_management(
-        num_persistent_param_in_dit=None
-    )  # You can set `num_persistent_param_in_dit` to a small number to reduce VRAM required.
+    num_persistent = None if args.persistent_params < 0 else args.persistent_params
+    pipe.enable_vram_management(num_persistent_param_in_dit=num_persistent)
     return pipe
 
 
@@ -576,7 +600,7 @@ def main(args):
         num_frames=num_frames,
         num_inference_steps=30,
         seed=args.seed,
-        tiled=True,
+        tiled=args.tiled,
         ip_scale=args.portrait_scale,
         cfg_scale=args.cfg_scale,
         ip_cfg_scale=args.portrait_cfg_scale,
